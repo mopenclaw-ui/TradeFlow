@@ -1,8 +1,8 @@
 # TradeFlow
 
-**AI-Powered Retail Trading Co-Pilot**
+**AI-Powered Trading - 你專心返工，錢我幫你賺**
 
-🤖 *幫普通投資者做到專業分析師 80% 嘅工作*
+🤖 *專業指標 + AI 分析 + 自動化交易*
 
 ---
 
@@ -55,9 +55,21 @@ source .env && source venv/bin/activate && python3 daemon.py --start
 
 ---
 
-## ⚙️ 配置
+## 💰 收費模式
 
-### 必要配置
+| 版本 | 價格 | 功能 |
+|------|------|------|
+| **Free** | 免費 | Paper Trade（模擬交易）|
+| **Pro** | $299/月 | 真實交易 + 全部功能 |
+
+### 為什麼免費版只能 Paper Trade？
+- ✅ 安全 — 用戶可以充分測試策略
+- ✅ 無風險 — 避免新手錯誤
+- ✅ 信心 — 見到成效再付費
+
+---
+
+## ⚙️ 配置
 
 ```env
 # Alpaca API (股票交易)
