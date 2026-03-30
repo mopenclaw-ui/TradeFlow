@@ -5,9 +5,10 @@ TradeFlow LLM 整合介面
 
 支持多種 LLM 提供者：
 1. 本地 Ollama (需要安裝)
-2. OpenAI (需要 API Key)
-3. Claude (需要 API Key)
-4. Qwen (需要 API Key)
+2. MiniMax (推薦 - 性價比高)
+3. Qwen (淘寶)
+4. OpenAI (穩定)
+5. Claude (高質量)
 
 作者：GTTD CEO
 創建：2026-03-30
@@ -21,6 +22,8 @@ import requests
 
 # 配置
 OLLAMA_HOST = os.getenv('OLLAMA_HOST', 'http://localhost:11434')
+MINIMAX_API_KEY = os.getenv('MINIMAX_API_KEY', '')
+MINIMAX_BASE_URL = os.getenv('MINIMAX_BASE_URL', 'https://api.minimax.chat/v1')
 OPENAI_API_KEY = os.getenv('OPENAI_API_KEY', '')
 ANTHROPIC_API_KEY = os.getenv('ANTHROPIC_API_KEY', '')
 QWEN_API_KEY = os.getenv('QWEN_API_KEY', os.getenv('DASHSCOPE_API_KEY', ''))
@@ -55,6 +58,10 @@ class LLMInterface:
         if self._check_ollama():
             self.providers.append('ollama')
             self.current_provider = 'ollama'
+        if MINIMAX_API_KEY:
+            self.providers.append('minimax')
+            if not self.current_provider:
+                self.current_provider = 'minimax'
         if QWEN_API_KEY:
             self.providers.append('qwen')
             if not self.current_provider:
@@ -84,6 +91,8 @@ class LLMInterface:
             try:
                 if provider == 'ollama':
                     return self._call_ollama(prompt, system_prompt)
+                elif provider == 'minimax':
+                    return self._call_minimax(prompt, system_prompt)
                 elif provider == 'qwen':
                     return self._call_qwen(prompt, system_prompt)
                 elif provider == 'openai':
@@ -130,6 +139,51 @@ class LLMInterface:
             )
         else:
             raise Exception(f"Ollama error: {r.status_code}")
+    
+    def _call_minimax(self, prompt: str, system_prompt: str = None) -> LLMResponse:
+        """調用 MiniMax"""
+        if not MINIMAX_API_KEY:
+            raise Exception("No MiniMax API Key")
+        
+        url = f"{MINIMAX_BASE_URL}/text/chatcompletion_v2"
+        headers = {
+            "Authorization": f"Bearer {MINIMAX_API_KEY}",
+            "Content-Type": "application/json"
+        }
+        
+        messages = []
+        if system_prompt:
+            messages.append({"role": "system", "content": system_prompt})
+        messages.append({"role": "user", "content": prompt})
+        
+        data = {
+            "model": "MiniMax-Text-01",
+            "messages": messages
+        }
+        
+        r = requests.post(url, headers=headers, json=data, timeout=60)
+        
+        if r.status_code == 200:
+            result = r.json()
+            # MiniMax response format
+            if 'choices' in result:
+                return LLMResponse(
+                    content=result['choices'][0]['message']['content'],
+                    provider="minimax",
+                    success=True,
+                    model="MiniMax-Text-01"
+                )
+            elif 'output' in result:
+                return LLMResponse(
+                    content=result['output'],
+                    provider="minimax",
+                    success=True,
+                    model="MiniMax-Text-01"
+                )
+            else:
+                raise Exception(f"MiniMax unexpected response: {result}")
+        else:
+            raise Exception(f"MiniMax error: {r.status_code} - {r.text}")
     
     def _call_qwen(self, prompt: str, system_prompt: str = None) -> LLMResponse:
         """調用 Qwen"""
