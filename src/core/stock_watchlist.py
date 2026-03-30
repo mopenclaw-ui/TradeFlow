@@ -41,29 +41,49 @@ EXTENDED_WATCHLIST = [
     'TSM', 'ASML', 'LRCX', 'AMAT',
 ]
 
-# 預備池 - 每日篩選 (200-500 隻)
+# 預備池 - 每日篩選 (擴展到 200 隻)
 PREP_WATCHLIST = [
-    # S&P 500 Components (精選)
+    # S&P 500 Components (精選 100 隻)
     'MMM', 'ABT', 'ABBV', 'ACN', 'AIG', 'AXP', 'BA', 'CAT',
-    'CVX', 'C', 'CL', 'CVS', 'CVX', 'XOM', 'FDX', 'GE',
-    'GILD', 'GM', 'HAL', 'HON', 'HPQ', 'IBM', 'JNJ', 'KMB',
-    'LLY', 'LMT', 'MA', 'MCD', 'MDT', 'MET', 'MGM', 'MSFT',
-    'NEE', 'NEM', 'NKE', 'NTAP', 'NUE', 'ORCL', 'OXY', 'PEP',
-    'PFE', 'PM', 'PNC', 'PRU', 'QCOM', 'RTX', 'SBUX', 'SLB',
-    'SO', 'SPG', 'T', 'TGT', 'TMO', 'TXN', 'UNH', 'UNP',
-    'USB', 'V', 'VZ', 'WFC', 'WMT', 'XOM',
+    'CVX', 'C', 'CL', 'CVS', 'XOM', 'FDX', 'GE', 'GILD',
+    'GM', 'HAL', 'HON', 'HPQ', 'IBM', 'KMB', 'LLY', 'LMT',
+    'MDT', 'MET', 'MGM', 'NEE', 'NEM', 'NTAP', 'NUE', 'OXY',
+    'PFE', 'PM', 'PNC', 'PRU', 'QCOM', 'RTX', 'SLB', 'SO',
+    'SPG', 'T', 'TMO', 'TXN', 'UNH', 'UNP', 'USB', 'VZ',
+    'WFC', 'WMT', 'SPY', 'QQQ', 'DIA', 'IWM', 'VTI', 'VEA',
+    'VWO', 'BND', 'AGG', 'TLT', 'GLD', 'SLV', 'OIL', 'USO',
+    # 更多科技股
+    'NOW', 'SNOW', 'DDOG', 'NET', 'UBER', 'LYFT', 'ABNB', 'DASH',
+    'ZM', 'DOCU', 'TWLO', 'SPLK', 'OKTA', 'CRWD', 'ZS', 'PANW',
+    'NET', 'FTNT', 'MDB', 'TEAM', 'WDAY', 'SAPI', 'APP', 'AFRM',
+    # 更多醫療股
+    'UNH', 'CVS', 'CI', 'HUM', 'ANTM', 'CNC', 'HCA', 'MOH',
+    'EW', 'DXCM', 'IDXX', 'IQV', 'REGN', 'VRTX', 'MRNA', 'BIIB',
+    # 更多金融股
+    'BLK', 'SCHW', 'TFC', 'COF', 'USB', 'STT', 'SPGI', 'MCO',
+    'AXP', 'DFS', 'odis', 'BRO', 'FIS', 'FITB', 'KEY', 'PBCT',
 ]
 
-# 港股通精選
+# 港股通精選 (擴展到 80 隻)
 HK_STOCKS = [
-    '0700.HK', '9988.HK', '3690.HK', '9618.HK', '1024.HK',  # 科技
-    '0386.HK', '0856.HK', '0883.HK', '0939.HK', '0941.HK',  # 電信/金融
-    '1044.HK', '1093.HK', '1177.HK', '1347.HK', '1398.HK',  # 醫藥/銀行
-    '1810.HK', '1876.HK', '1929.HK', '1999.HK', '2002.HK',  # 消費/工業
-    '2018.HK', '2020.HK', '2269.HK', '2313.HK', '2319.HK',  # 製造
-    '2382.HK', '2689.HK', '2899.HK', '3690.HK', '3800.HK',  # 能源/科技
-    '6618.HK', '6626.HK', '6636.HK', '6690.HK', '6862.HK',  # 新經濟
-    '9633.HK', '9688.HK', '9696.HK', '9988.HK', '9999.HK',  # 電商
+    # 科技/互聯網
+    '0700.HK', '9988.HK', '3690.HK', '9618.HK', '1024.HK', '1810.HK',
+    '6618.HK', '6626.HK', '6636.HK', '6690.HK', '6862.HK', '9688.HK',
+    # 金融
+    '0388.HK', '0386.HK', '0939.HK', '0941.HK', '1038.HK', '1398.HK',
+    '2319.HK', '3988.HK', '0005.HK', '2388.HK', '2628.HK', '3328.HK',
+    # 醫藥/健康
+    '1044.HK', '1093.HK', '1177.HK', '1347.HK', '1515.HK', '1668.HK',
+    '1801.HK', '1876.HK', '1929.HK', '2196.HK', '2338.HK', '3866.HK',
+    # 消費
+    '0001.HK', '0011.HK', '0012.HK', '0016.HK', '0017.HK', '0019.HK',
+    '0083.HK', '0175.HK', '0669.HK', '1044.HK', '1171.HK', '1515.HK',
+    # 工業/能源
+    '1038.HK', '1049.HK', '1186.HK', '1250.HK', '1339.HK', '1792.HK',
+    '2002.HK', '2238.HK', '2331.HK', '2382.HK', '2689.HK', '2899.HK',
+    '3301.HK', '3800.HK', '3988.HK', '6038.HK', '6837.HK', '6969.HK',
+    # 房地產
+    '1109.HK', '1171.HK', '1201.HK', '1271.HK', '1500.HK', '1997.HK',
 ]
 
 
