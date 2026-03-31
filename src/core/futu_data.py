@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-TradeFlow 富途數據源
-==================
+TradeFlow 富途數據源 v2
+====================
 
 使用富途 OpenAPI 獲取實時數據
 
@@ -10,15 +10,23 @@ TradeFlow 富途數據源
 
 需要：
 1. 富途證券戶口
-2. Futu OpenD 客戶端
-3. API Key from https://openapi.futunn.com
+2. Futu OpenD 客戶端 (https://www.futunn.com/en/download/openAPI)
+3. pip install futu-api
+
+使用方法：
+1. 安裝 Futu OpenD 並登入
+2. 運行此腳本
 """
 
 import os
 import sys
-from typing import Optional, Dict
+from datetime import datetime
+from typing import Optional, Dict, List
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from dotenv import load_dotenv
+load_dotenv('/home/pveadmin/.openclaw/workspace/projects/TradeFlow/.env')
 
 
 class FutuData:
@@ -35,13 +43,6 @@ class FutuData:
     """
     
     def __init__(self, host: str = '127.0.0.1', port: int = 3333):
-        """
-        初始化富途連接
-        
-        Args:
-            host: Futu OpenD 地址 (預設 localhost)
-            port: Futu OpenD 端口 (預設 3333)
-        """
         self.host = host
         self.port = port
         self.connected = False
@@ -50,10 +51,11 @@ class FutuData:
     def connect(self) -> bool:
         """連接到 Futu OpenD"""
         try:
-            from futu import QuoteHub
+            from futu import OpenQuoteContext
             
-            self._quote_ctx = QuoteHub(host=self.host, port=self.port)
+            self._quote_ctx = OpenQuoteContext(host=self.host, port=self.port)
             self.connected = True
+            print(f"✅ 已連接到富途 OpenD ({self.host}:{self.port})")
             return True
         except ImportError:
             print("❌ 需要安裝 futu-api: pip install futu-api")
@@ -61,6 +63,13 @@ class FutuData:
         except Exception as e:
             print(f"❌ 連接富途失敗: {e}")
             return False
+    
+    def disconnect(self):
+        """斷開連接"""
+        if self._quote_ctx:
+            self._quote_ctx.close()
+            self.connected = False
+            print("✅ 已斷開富途連接")
     
     def get_quote(self, symbol: str) -> Optional[Dict]:
         """
@@ -77,22 +86,66 @@ class FutuData:
                 return None
         
         try:
+            # 轉換格式
+            if '.' not in symbol:
+                symbol = f'US.{symbol}'  # 默認為美股
+            
             ret, data = self._quote_ctx.get_stock_quote([symbol])
             
             if ret == 0 and not data.empty:
                 row = data.iloc[0]
                 return {
                     'symbol': symbol,
-                    'last': row.get('last'),
-                    'open': row.get('open'),
-                    'high': row.get('high'),
-                    'low': row.get('low'),
+                    'last': row.get('last_price'),
+                    'open': row.get('open_price'),
+                    'high': row.get('high_price'),
+                    'low': row.get('low_price'),
                     'volume': row.get('volume'),
-                    'timestamp': row.get('update_time')
+                    'timestamp': datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
+                    'source': 'Futu (Real-time)'
                 }
             return None
         except Exception as e:
             print(f"Error getting quote for {symbol}: {e}")
+            return None
+    
+    def get_option_chain(self, symbol: str) -> Optional[Dict]:
+        """
+        獲取期權鏈
+        
+        Args:
+            symbol: 股票代碼 (e.g., 'US.AAPL')
+        
+        Returns:
+            dict: {'calls': [...], 'puts': [...]}
+        """
+        if not self.connected:
+            if not self.connect():
+                return None
+        
+        try:
+            if '.' not in symbol:
+                symbol = f'US.{symbol}'
+            
+            # 獲取到期日
+            from futu import OptionExpirationDateQuery, OptionSettlementMode
+            
+            # 獲取期權鏈
+            ret, data = self._quote_ctx.get_option_chain(
+                stock_code=symbol,
+                option_type=0,  # ALL
+                expire_date=''   # 所有到期日
+            )
+            
+            if ret == 0 and data is not None:
+                return {
+                    'symbol': symbol,
+                    'chain': data,
+                    'timestamp': datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+                }
+            return None
+        except Exception as e:
+            print(f"Error getting option chain for {symbol}: {e}")
             return None
     
     def get_rsi(self, symbol: str, period: int = 14) -> Optional[float]:
@@ -100,9 +153,9 @@ class FutuData:
         計算 RSI (使用歷史數據)
         
         注意：富途 OpenD 需要付費行情才能獲取歷史數據
+        這裡 fallback 到 yfinance
         """
-        # 暫時使用 yfinance 計算 RSI
-        import yfinance as yf
+        from src.core.rsi_scanner import RSIScanner
         
         # 轉換 symbol 格式
         if symbol.startswith('US.'):
@@ -112,34 +165,8 @@ class FutuData:
         else:
             yf_symbol = symbol
         
-        try:
-            ticker = yf.Ticker(yf_symbol)
-            hist = ticker.history(period='1mo')
-            
-            if len(hist) < period + 1:
-                return None
-            
-            closes = hist['Close'].tolist()
-            deltas = [closes[i] - closes[i-1] for i in range(1, len(closes))]
-            gains = [d if d > 0 else 0 for d in deltas]
-            losses = [-d if d < 0 else 0 for d in deltas]
-            
-            avg_gain = sum(gains[-period:]) / period
-            avg_loss = sum(losses[-period:]) / period
-            
-            if avg_loss == 0:
-                return 100
-            
-            rs = avg_gain / avg_loss
-            return 100 - (100 / (1 + rs))
-        except:
-            return None
-    
-    def disconnect(self):
-        """斷開連接"""
-        if self._quote_ctx:
-            self._quote_ctx.close()
-            self.connected = False
+        scanner = RSIScanner()
+        return scanner.calculate_rsi(yf_symbol)
 
 
 class FutuScanner:
@@ -148,24 +175,37 @@ class FutuScanner:
     def __init__(self):
         self.futu = FutuData()
         self.watchlist = {
-            'US': ['US.AAPL', 'US.MSFT', 'US.GOOGL', 'US.AMZN', 'US.META', 'US.NVDA', 'US.TSLA'],
-            'HK': ['HK.00700', 'HK.09988', 'HK.03690']
+            'US': ['AAPL', 'MSFT', 'GOOGL', 'AMZN', 'META', 'NVDA', 'TSLA'],
+            'HK': ['00700', '09988', '03690']
         }
     
-    def scan(self, market: str = 'US') -> list:
-        """掃描市場"""
-        results = []
+    def scan_quotes(self, market: str = 'US') -> list:
+        """掃描實時報價"""
         symbols = self.watchlist.get(market, [])
+        results = []
         
         for symbol in symbols:
             quote = self.futu.get_quote(symbol)
+            if quote:
+                results.append(quote)
+        
+        return results
+    
+    def scan_with_rsi(self, market: str = 'US') -> list:
+        """掃描並計算 RSI"""
+        symbols = self.watchlist.get(market, [])
+        results = []
+        
+        for symbol in symbols:
             rsi = self.futu.get_rsi(symbol)
+            quote = self.futu.get_quote(symbol)
             
-            if quote and rsi:
+            if rsi and quote:
                 results.append({
                     'symbol': symbol,
                     'price': quote.get('last'),
-                    'rsi': rsi
+                    'rsi': rsi,
+                    'source': 'Futu'
                 })
         
         return results
@@ -178,16 +218,14 @@ def main():
 📊 TradeFlow 富途數據源
 ============================================================
 
-狀態：需要富途證券戶口 + Futu OpenD
+狀態：需要 Futu OpenD
 
-安裝：pip install futu-api
-下載：https://www.futunn.com/en/download/openAPI
-
-連接步驟：
-1. 安裝 Futu OpenD
-2. 登入富途帳戶
+安裝步驟：
+1. 下載 Futu OpenD: https://www.futunn.com/en/download/openAPI
+2. 安裝並登入富途帳戶
 3. 啟動 OpenD (端口 3333)
 4. 運行此腳本
+
 ============================================================
 """)
     
@@ -195,17 +233,30 @@ def main():
     futu = FutuData()
     
     if futu.connect():
-        print("✅ 已連接到富途 OpenD")
+        print("\n✅ 已連接到富途！")
         
         # 獲取報價
+        print("\n📈 獲取實時報價...")
         quote = futu.get_quote('US.AAPL')
         if quote:
             print(f"AAPL: ${quote.get('last'):.2f}")
         
+        # 獲取 RSI
+        print("\n📊 計算 RSI...")
+        rsi = futu.get_rsi('AAPL')
+        if rsi:
+            print(f"AAPL RSI: {rsi:.1f}")
+        
         futu.disconnect()
     else:
-        print("⚠️ 無法連接到富途 OpenD")
-        print("使用 yfinance 備份...")
+        print("""
+⚠️ 無法連接到富途 OpenD
+
+請確認：
+1. Futu OpenD 已安裝
+2. 已登入富途帳戶
+3. OpenD 正在運行 (端口 3333)
+        """)
 
 
 if __name__ == '__main__':
